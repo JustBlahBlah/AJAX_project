@@ -1,0 +1,25 @@
+# Upstream Buildroot tree (cloned via scripts/setup-buildroot.sh)
+/buildroot/
+
+# Buildroot out-of-tree build & download cache
+/output/
+/dl/
+
+# Host unit-test build directory
+/build-host/
+
+# Generated firmware artifacts & logs
+*.log
+*.img
+*.vfat
+*.ext4
+*.dtb
+*.dtbo
+
+# Editor / OS clutter
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
