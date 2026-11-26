@@ -1,0 +1,28 @@
+image boot.vfat {
+	vfat {
+		extraargs = "-F 32 -h 16384 -g 128/63 -n BOOT"
+		files = {
+#BOOT_FILES#
+		}
+	}
+
+	size = 128M
+}
+
+image sdcard.img {
+	hdimage {
+		disk-signature = 0x52504935
+	}
+
+	partition boot {
+		partition-type = 0xC
+		bootable = "true"
+		offset = 8M
+		image = "boot.vfat"
+	}
+
+	partition rootfs {
+		partition-type = 0x83
+		image = "rootfs.ext4"
+	}
+}

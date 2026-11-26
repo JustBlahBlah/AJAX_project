@@ -1,0 +1,14 @@
+# Disable unused RPi4 PCI/USB/Video preboot paths on BCM2712
+# CONFIG_USE_PREBOOT is not set
+# CONFIG_PCI is not set
+# CONFIG_USB is not set
+# CONFIG_VIDEO is not set
+
+CONFIG_BOOTDELAY=3
+
+# Load and run boot.scr directly from the SD boot partition
+CONFIG_USE_BOOTCOMMAND=y
+CONFIG_BOOTCOMMAND="if load mmc 0:1 ${scriptaddr} boot.scr; then source ${scriptaddr}; elif load mmc 1:1 ${scriptaddr} boot.scr; then source ${scriptaddr}; fi"
+
+CONFIG_CMD_FDT=y
+CONFIG_CMD_GPIO=y
