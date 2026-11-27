@@ -26,8 +26,8 @@ if test -n "${fdt_addr}"; then
     fi
     booti ${kernel_addr_r} - ${fdt_addr}
 else
-    echo "Firmware DTB not found; falling back to bcm2712d0-rpi-5-b.dtb from mmc ${sd_dev}:1..."
+    echo "Firmware DTB not found; falling back to bcm2712d0-rpi-5-b-envhub.dtb from mmc ${sd_dev}:1..."
     setenv bootargs "console=ttyAMA10,115200 console=ttyAMA0,115200 root=/dev/mmcblk0p2 rootfstype=ext4 rootwait"
-    load mmc ${sd_dev}:1 ${fdt_addr_r} bcm2712d0-rpi-5-b.dtb
+    load mmc ${sd_dev}:1 ${fdt_addr_r} bcm2712d0-rpi-5-b-envhub.dtb
     booti ${kernel_addr_r} - ${fdt_addr_r}
 fi

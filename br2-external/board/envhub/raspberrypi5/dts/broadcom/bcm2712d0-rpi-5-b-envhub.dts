@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: GPL-2.0
+// Custom Device Tree for Raspberry Pi 5 Rev 1.1 (BCM2712 D0) - Environmental Sensor Hub
+// Contains only project-specific additions on top of bcm2712d0-rpi-5-b.dts.
+
+#include "bcm2712d0-rpi-5-b.dts"
+
+/ {
+	model = "Raspberry Pi 5 Model B Rev 1.1 - Environmental Sensor Hub";
+
+	onewire: onewire-ds18b20 {
+		compatible = "w1-gpio";
+		gpios = <&rp1_gpio 4 GPIO_ACTIVE_HIGH>;
+		pinctrl-names = "default";
+		pinctrl-0 = <&w1_gpio4_pins>;
+		raspberrypi,delay-needs-poll;
+		status = "okay";
+	};
+};
+
+&i2c1 {
+	status = "okay";
+	clock-frequency = <100000>;
+	#address-cells = <1>;
+	#size-cells = <0>;
+
+	bme280@76 {
+		compatible = "bosch,bme280";
+		reg = <0x76>;
+	};
+
+	bh1750@23 {
+		compatible = "rohm,bh1750";
+		reg = <0x23>;
+	};
+};
+
+&rp1_gpio {
+	gpio-line-names =
+		"ID_SDA", // GPIO0
+		"ID_SCL", // GPIO1
+		"I2C1_SDA", // GPIO2 (Pin 3)
+		"I2C1_SCL", // GPIO3 (Pin 5)
+		"DS18B20_DQ", // GPIO4 (Pin 7)
+		"BT1", // GPIO5 (Pin 29)
+		"GPIO6", // GPIO6
+		"GPIO7", // GPIO7
+		"GPIO8", // GPIO8
+		"GPIO9", // GPIO9
+		"GPIO10", // GPIO10
+		"GPIO11", // GPIO11
+		"GPIO12", // GPIO12
+		"G_LED", // GPIO13 (Pin 33)
+		"GPIO14", // GPIO14 (Pin 8, UART0 TX)
+		"GPIO15", // GPIO15 (Pin 10, UART0 RX)
+		"GPIO16", // GPIO16
+		"GPIO17", // GPIO17
+		"GPIO18", // GPIO18
+		"Y_LED", // GPIO19 (Pin 35)
+		"GPIO20", // GPIO20
+		"GPIO21", // GPIO21
+		"GPIO22", // GPIO22
+		"GPIO23", // GPIO23
+		"GPIO24", // GPIO24
+		"GPIO25", // GPIO25
+		"R_LED", // GPIO26 (Pin 37)
+		"BT2", // GPIO27 (Pin 13)
+
+		"PCIE_RP1_WAKE", // GPIO28
+		"FAN_TACH", // GPIO29
+		"HOST_SDA", // GPIO30
+		"HOST_SCL", // GPIO31
+		"ETH_RST_N", // GPIO32
+		"-", // GPIO33
+
+		"CD0_IO0_MICCLK", // GPIO34
+		"CD0_IO0_MICDAT0", // GPIO35
+		"RP1_PCIE_CLKREQ_N", // GPIO36
+		"-", // GPIO37
+		"CD0_SDA", // GPIO38
+		"CD0_SCL", // GPIO39
+		"CD1_SDA", // GPIO40
+		"CD1_SCL", // GPIO41
+		"USB_VBUS_EN", // GPIO42
+		"USB_OC_N", // GPIO43
+		"RP1_STAT_LED", // GPIO44
+		"FAN_PWM", // GPIO45
+		"CD1_IO0_MICCLK", // GPIO46
+		"2712_WAKE", // GPIO47
+		"CD1_IO1_MICDAT1", // GPIO48
+		"EN_MAX_USB_CUR", // GPIO49
+		"-", // GPIO50
+		"-", // GPIO51
+		"-", // GPIO52
+		"-"; // GPIO53
+
+	w1_gpio4_pins: w1_gpio4_pins {
+		function = "gpio";
+		pins = "gpio4";
+		bias-pull-up;
+	};
+};
+

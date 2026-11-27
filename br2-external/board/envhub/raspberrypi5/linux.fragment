@@ -1,0 +1,20 @@
+# RP1 DesignWare I2C controller and userspace /dev/i2c-* interface
+CONFIG_I2C_DESIGNWARE_CORE=y
+CONFIG_I2C_DESIGNWARE_PLATFORM=y
+CONFIG_I2C_CHARDEV=y
+CONFIG_REGMAP_I2C=y
+
+# IIO subsystem and I2C sensor drivers (BME280, BH1750)
+CONFIG_IIO=y
+CONFIG_BMP280=y
+CONFIG_BMP280_I2C=y
+CONFIG_BH1750=y
+
+# 1-Wire GPIO bus master and DS18B20 thermal sensor driver
+CONFIG_W1=y
+CONFIG_W1_MASTER_GPIO=y
+CONFIG_W1_SLAVE_THERM=y
+
+# Character device GPIO interface for libgpiod v2
+CONFIG_GPIO_CDEV=y
+

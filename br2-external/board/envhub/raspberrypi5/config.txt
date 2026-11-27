@@ -1,11 +1,11 @@
 # Raspberry Pi 5 (Rev 1.1 / BCM2712 D0) boot configuration
 arm_64bit=1
 kernel=u-boot.bin
-device_tree=bcm2712d0-rpi-5-b.dtb
+device_tree=bcm2712d0-rpi-5-b-envhub.dtb
 os_check=0
 usb_max_current_enable=1
 
-# Debug UART (JST-SH -> ttyAMA10) and 40-pin header UART0 (GPIO14/15 -> ttyAMA0)
+# Debug UART and 40-pin header UART0
 enable_uart=1
 dtparam=uart0=on
 dtparam=uart0_console
