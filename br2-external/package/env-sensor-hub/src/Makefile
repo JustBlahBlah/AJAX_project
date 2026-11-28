@@ -6,7 +6,9 @@ GPIOD_CFLAGS := $(shell $(PKG_CONFIG) --cflags libgpiod 2>/dev/null)
 GPIOD_LIBS := $(shell $(PKG_CONFIG) --libs libgpiod 2>/dev/null)
 
 SRCS := \
-	src/config.cpp
+	src/config.cpp \
+	src/sensors.cpp \
+	src/csv_logger.cpp
 
 TARGET := env-sensor-hub
 TEST_BIN := test-env-hub
@@ -28,4 +30,3 @@ test: $(TEST_BIN)
 
 clean:
 	rm -f $(TARGET) $(TEST_BIN)
-

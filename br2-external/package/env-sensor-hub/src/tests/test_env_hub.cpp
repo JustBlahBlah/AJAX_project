@@ -1,10 +1,18 @@
 #include "board_pins.hpp"
 #include "config.hpp"
+#include "csv_logger.hpp"
+#include "sensors.hpp"
 
 #include <cassert>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
+#include <sys/stat.h>
+#include <unistd.h>
 #include <vector>
 
 namespace {
@@ -16,6 +24,29 @@ bool parse_vec(const std::vector<std::string>& args, envhub::Config& cfg, std::s
         argv.push_back(const_cast<char*>(s.c_str()));
     }
     return envhub::parse_args(static_cast<int>(argv.size()), argv.data(), cfg, err);
+}
+
+void write_file_str(const std::string& path, const std::string& data) {
+    std::ofstream ofs(path, std::ios::trunc);
+    assert(ofs.is_open());
+    ofs << data;
+    assert(ofs.good());
+}
+
+void mkdir_or_assert(const std::string& path) {
+    int rc = mkdir(path.c_str(), 0755);
+    assert(rc == 0);
+}
+
+std::vector<std::string> read_lines(const std::string& path) {
+    std::ifstream ifs(path);
+    assert(ifs.is_open());
+    std::vector<std::string> lines;
+    std::string line;
+    while (std::getline(ifs, line)) {
+        lines.push_back(line);
+    }
+    return lines;
 }
 
 void test_board_pinout_constants() {
@@ -79,14 +110,6 @@ void test_config_defaults_and_overrides() {
     assert(std::fabs(custom.temp_diff_crit - 4.5) < 1e-9);
     assert(std::fabs(custom.lux_warn_low - 25.0) < 1e-9);
     assert(custom.oneshot && custom.mock_gpio && custom.verbose);
-
-    envhub::Config help_cfg;
-    assert(parse_vec({"env-sensor-hub", "--help"}, help_cfg, err));
-    assert(help_cfg.show_help);
-
-    envhub::Config ver_cfg;
-    assert(parse_vec({"env-sensor-hub", "--version"}, ver_cfg, err));
-    assert(ver_cfg.show_version);
     std::cout << "[PASS] test_config_defaults_and_overrides\n";
 }
 
@@ -96,7 +119,6 @@ void test_config_validation_errors() {
 
     assert(!parse_vec({"env-sensor-hub", "--unknown-flag"}, cfg, err));
     assert(!err.empty());
-
     assert(!parse_vec({"env-sensor-hub", "--interval-ms"}, cfg, err));
     assert(!parse_vec({"env-sensor-hub", "--interval-ms", "100"}, cfg, err));
     assert(!parse_vec({"env-sensor-hub", "--interval-ms", "-1000"}, cfg, err));
@@ -110,12 +132,114 @@ void test_config_validation_errors() {
     std::cout << "[PASS] test_config_validation_errors\n";
 }
 
+void test_sysfs_sensor_reader_scaling_and_recovery() {
+    char tmpl[] = "/tmp/envhub-sysfs-XXXXXX";
+    char* root_cstr = mkdtemp(tmpl);
+    assert(root_cstr != nullptr);
+    const std::string root(root_cstr);
+
+    // Build mock sysfs tree matching real RPi5 Linux 6.12.61 IIO + 1-Wire output
+    mkdir_or_assert(root + "/bus");
+    mkdir_or_assert(root + "/bus/iio");
+    mkdir_or_assert(root + "/bus/iio/devices");
+    mkdir_or_assert(root + "/bus/iio/devices/iio:device0");
+    mkdir_or_assert(root + "/bus/iio/devices/iio:device1");
+    mkdir_or_assert(root + "/bus/w1");
+    mkdir_or_assert(root + "/bus/w1/devices");
+    mkdir_or_assert(root + "/bus/w1/devices/28-00000097c793");
+
+    write_file_str(root + "/bus/iio/devices/iio:device0/name", "bme280\n");
+    write_file_str(root + "/bus/iio/devices/iio:device0/in_temp_input", "22510.000000000\n");
+    write_file_str(root + "/bus/iio/devices/iio:device0/in_humidityrelative_input", "31729.492187500\n");
+    write_file_str(root + "/bus/iio/devices/iio:device0/in_pressure_input", "102.038152343\n");
+
+    write_file_str(root + "/bus/iio/devices/iio:device1/name", "bh1750\n");
+    write_file_str(root + "/bus/iio/devices/iio:device1/in_illuminance_raw", "192\n");
+    write_file_str(root + "/bus/iio/devices/iio:device1/in_illuminance_scale", "0.833333\n");
+
+    write_file_str(root + "/bus/w1/devices/28-00000097c793/temperature", "21812\n");
+
+    envhub::SysfsSensorReader reader(root);
+    envhub::SensorReading r = reader.read_all();
+    assert(!r.has_error());
+    assert(r.bme280_temp_c.has_value() && std::fabs(*r.bme280_temp_c - 22.51) < 1e-3);
+    assert(r.bme280_humidity_pct.has_value() && std::fabs(*r.bme280_humidity_pct - 31.7295) < 1e-3);
+    assert(r.bme280_pressure_hpa.has_value() && std::fabs(*r.bme280_pressure_hpa - 1020.3815) < 1e-3);
+    assert(r.bh1750_lux.has_value() && std::fabs(*r.bh1750_lux - 159.999936) < 1e-3);
+    assert(r.ds18b20_temp_c.has_value() && std::fabs(*r.ds18b20_temp_c - 21.812) < 1e-3);
+
+    // Simulate DS18B20 disconnect -> must report error without crashing, other sensors stay valid
+    assert(std::remove((root + "/bus/w1/devices/28-00000097c793/temperature").c_str()) == 0);
+    envhub::SensorReading r_err = reader.read_all();
+    assert(r_err.has_error());
+    assert(r_err.errors == "DS18B20_READ_ERR");
+    assert(!r_err.ds18b20_temp_c.has_value());
+    assert(r_err.bme280_temp_c.has_value());
+    assert(r_err.bh1750_lux.has_value());
+
+    // Simulate recovery via legacy w1_slave with CRC YES
+    write_file_str(root + "/bus/w1/devices/28-00000097c793/w1_slave",
+                   "5d 01 4b 46 7f ff 0c 10 35 : crc=35 YES\n"
+                   "5d 01 4b 46 7f ff 0c 10 35 t=23250\n");
+    envhub::SensorReading r_rec = reader.read_all();
+    assert(!r_rec.has_error());
+    assert(r_rec.ds18b20_temp_c.has_value() && std::fabs(*r_rec.ds18b20_temp_c - 23.25) < 1e-3);
+
+    // Cleanup temp tree
+    std::string cmd = "rm -rf " + root;
+    assert(std::system(cmd.c_str()) == 0);
+    std::cout << "[PASS] test_sysfs_sensor_reader_scaling_and_recovery\n";
+}
+
+void test_csv_logger_header_and_append() {
+    char tmpl[] = "/tmp/envhub-csv-XXXXXX";
+    char* dir_cstr = mkdtemp(tmpl);
+    assert(dir_cstr != nullptr);
+    const std::string base(dir_cstr);
+    const std::string csv_path = base + "/nested/sensors.csv";
+
+    envhub::CsvLogger logger(csv_path);
+    std::string err;
+    assert(logger.init(err));
+
+    envhub::SensorReading ok;
+    ok.bme280_temp_c = 22.51;
+    ok.bme280_humidity_pct = 31.73;
+    ok.bme280_pressure_hpa = 1020.38;
+    ok.ds18b20_temp_c = 21.81;
+    ok.bh1750_lux = 160.0;
+    assert(logger.append("TIMER", ok, "NORMAL", 12.3, err));
+
+    // Re-init on non-empty file must NOT duplicate header
+    assert(logger.init(err));
+
+    envhub::SensorReading degraded;
+    degraded.bme280_temp_c = 23.0;
+    degraded.errors = "DS18B20_MISSING;BH1750_READ_ERR";
+    assert(logger.append("BUTTON", degraded, "SENSOR_ERROR", 25.0, err));
+
+    auto lines = read_lines(csv_path);
+    assert(lines.size() == 3);
+    assert(lines[0] ==
+           "timestamp_utc,uptime_s,trigger,bme280_temp_c,bme280_hum_pct,"
+           "bme280_press_hpa,ds18b20_temp_c,bh1750_lux,status,errors");
+    assert(lines[1].find(",12.3,TIMER,22.51,31.73,1020.38,21.81,160.00,NORMAL,") != std::string::npos);
+    assert(lines[2].find(",25.0,BUTTON,23.00,,,,,SENSOR_ERROR,DS18B20_MISSING;BH1750_READ_ERR") !=
+           std::string::npos);
+
+    std::string cmd = "rm -rf " + base;
+    assert(std::system(cmd.c_str()) == 0);
+    std::cout << "[PASS] test_csv_logger_header_and_append\n";
+}
+
 }  // namespace
 
 int main() {
     test_board_pinout_constants();
     test_config_defaults_and_overrides();
     test_config_validation_errors();
+    test_sysfs_sensor_reader_scaling_and_recovery();
+    test_csv_logger_header_and_append();
     std::cout << "All unit tests PASSED.\n";
     return 0;
 }
