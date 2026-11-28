@@ -1,0 +1,13 @@
+config BR2_PACKAGE_ENV_SENSOR_HUB
+	bool "env-sensor-hub"
+	depends on BR2_INSTALL_LIBSTDCPP
+	depends on BR2_TOOLCHAIN_HEADERS_AT_LEAST_5_10
+	depends on !BR2_PACKAGE_LIBGPIOD
+	select BR2_PACKAGE_LIBGPIOD2
+	help
+	  C++17 userspace daemon for the Environmental Sensor Hub.
+	  Reads BME280 and BH1750 via Linux IIO sysfs, DS18B20 via
+	  Linux 1-Wire sysfs, controls 3-color traffic light LEDs and
+	  2 buttons via libgpiod v2 edge events, and logs measurements
+	  to CSV.
+
