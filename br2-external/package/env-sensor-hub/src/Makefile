@@ -8,7 +8,9 @@ GPIOD_LIBS := $(shell $(PKG_CONFIG) --libs libgpiod 2>/dev/null)
 SRCS := \
 	src/config.cpp \
 	src/sensors.cpp \
-	src/csv_logger.cpp
+	src/gpio_controller.cpp \
+	src/csv_logger.cpp \
+	src/hub_service.cpp
 
 TARGET := env-sensor-hub
 TEST_BIN := test-env-hub
