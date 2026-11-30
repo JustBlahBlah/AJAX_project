@@ -1,0 +1,113 @@
+#!/bin/sh
+# BusyBox SysV-style init script for Environmental Sensor Hub daemon
+
+DAEMON=/usr/bin/env-sensor-hub
+NAME=env-sensor-hub
+PIDFILE=/var/run/env-sensor-hub.pid
+CONF=/etc/default/envhub
+
+CSV_PATH="/var/lib/envhub/sensors.csv"
+LOG_FILE="/var/log/envhub.log"
+GPIO_CHIP="/dev/gpiochip0"
+INTERVAL_MS=5000
+TEMP_WARN_LOW="18.0"
+TEMP_WARN_HIGH="28.0"
+TEMP_CRIT_HIGH="35.0"
+TEMP_DIFF_CRIT="5.0"
+LUX_WARN_LOW="50.0"
+DEBOUNCE_MS=50
+EXTRA_OPTS=""
+
+# shellcheck source=/dev/null
+[ -r "$CONF" ] && . "$CONF"
+
+DAEMON_ARGS="--csv-path $CSV_PATH \
+	--log-file $LOG_FILE \
+	--gpio-chip $GPIO_CHIP \
+	--interval-ms $INTERVAL_MS \
+	--temp-warn-low $TEMP_WARN_LOW \
+	--temp-warn-high $TEMP_WARN_HIGH \
+	--temp-crit-high $TEMP_CRIT_HIGH \
+	--temp-diff-crit $TEMP_DIFF_CRIT \
+	--lux-warn-low $LUX_WARN_LOW \
+	--debounce-ms $DEBOUNCE_MS \
+	$EXTRA_OPTS"
+
+is_running() {
+	[ -f "$PIDFILE" ] && start-stop-daemon --stop --test --quiet \
+		--pidfile "$PIDFILE" --exec "$DAEMON"
+}
+
+start() {
+	printf 'Starting %s: ' "$NAME"
+	if is_running; then
+		echo "already running (pid $(cat "$PIDFILE"))"
+		return 0
+	fi
+	rm -f "$PIDFILE"
+	mkdir -p /var/run "$(dirname "$CSV_PATH")" "$(dirname "$LOG_FILE")"
+	# shellcheck disable=SC2086
+	start-stop-daemon --start --quiet --background --make-pidfile \
+		--pidfile "$PIDFILE" --exec "$DAEMON" -- $DAEMON_ARGS
+	status=$?
+	if [ "$status" -eq 0 ]; then
+		echo "OK"
+	else
+		echo "FAIL"
+	fi
+	return "$status"
+}
+
+stop() {
+	printf 'Stopping %s: ' "$NAME"
+	if ! is_running; then
+		rm -f "$PIDFILE"
+		echo "not running"
+		return 0
+	fi
+	start-stop-daemon --stop --quiet --signal TERM \
+		--pidfile "$PIDFILE" --exec "$DAEMON"
+	i=0
+	while [ "$i" -lt 50 ]; do
+		is_running || break
+		sleep 0.1
+		i=$((i + 1))
+	done
+	if is_running; then
+		start-stop-daemon --stop --quiet --signal KILL \
+			--pidfile "$PIDFILE" --exec "$DAEMON" || true
+	fi
+	rm -f "$PIDFILE"
+	echo "OK"
+	return 0
+}
+
+status() {
+	if is_running; then
+		echo "$NAME is running (pid $(cat "$PIDFILE"))"
+		return 0
+	fi
+	echo "$NAME is not running"
+	return 3
+}
+
+case "$1" in
+	start)
+		start
+		;;
+	stop)
+		stop
+		;;
+	restart|reload)
+		stop
+		start
+		;;
+	status)
+		status
+		;;
+	*)
+		echo "Usage: $0 {start|stop|restart|status}"
+		exit 1
+		;;
+esac
+

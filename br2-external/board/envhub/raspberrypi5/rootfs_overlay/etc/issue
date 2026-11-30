@@ -1,0 +1,7 @@
+====================================================================
+  Raspberry Pi 5 Model B - Environmental Sensor Hub (Buildroot)
+  Sensors : BME280 (I2C1 0x76), BH1750 (I2C1 0x23), DS18B20 (1-Wire)
+  GPIO    : G_LED/Y_LED/R_LED (13/19/26), BT1/BT2 (5/27) [libgpiod]
+  CSV Log : /var/lib/envhub/sensors.csv  |  Log: /var/log/envhub.log
+  Service : /etc/init.d/S80envhub {start|stop|restart|status}
+====================================================================

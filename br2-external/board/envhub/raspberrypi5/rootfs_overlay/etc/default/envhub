@@ -1,0 +1,28 @@
+# Configuration for Environmental Sensor Hub daemon (/usr/bin/env-sensor-hub)
+# Sourced by /etc/init.d/S80envhub
+
+# Persistent CSV telemetry on ext4 rootfs; runtime log in tmpfs /var/log
+CSV_PATH="/var/lib/envhub/sensors.csv"
+LOG_FILE="/var/log/envhub.log"
+GPIO_CHIP="/dev/gpiochip0"
+
+# Sampling period in milliseconds (default: 5000 ms = 5 s)
+INTERVAL_MS=5000
+
+# Thresholds for LED state machine:
+#   NORMAL   -> G_LED ON (150 ms heartbeat dip on each CSV write)
+#   WARNING  -> Y_LED ON (temp out of [LOW, HIGH] or lux < LUX_WARN_LOW)
+#   PAUSED   -> Y_LED slow blink 1 Hz (toggled by BT1 / GPIO5)
+#   CRITICAL -> R_LED ON (temp > TEMP_CRIT_HIGH or |T_bme - T_ds| > TEMP_DIFF_CRIT)
+#   ERROR    -> R_LED fast blink 4 Hz (any sensor read error, auto-recovers)
+TEMP_WARN_LOW="18.0"
+TEMP_WARN_HIGH="28.0"
+TEMP_CRIT_HIGH="35.0"
+TEMP_DIFF_CRIT="5.0"
+LUX_WARN_LOW="50.0"
+
+# Button hardware and software debounce period in milliseconds
+DEBOUNCE_MS=50
+
+# Extra CLI options (for example: --verbose)
+EXTRA_OPTS=""
