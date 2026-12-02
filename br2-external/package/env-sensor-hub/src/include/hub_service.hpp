@@ -28,10 +28,7 @@ LedState compute_leds(HubState state, uint64_t now_ms, uint64_t heartbeat_until_
 
 class HubService {
 public:
-    HubService(Config cfg,
-               ISensorReader& sensors,
-               IGpioController& gpio,
-               CsvLogger& csv_logger);
+    HubService(Config cfg, ISensorReader& sensors, IGpioController& gpio, CsvLogger& csv_logger);
 
     // Executes one sensor measurement, updates state/LEDs, and writes a CSV record.
     bool perform_sample(const std::string& trigger, uint64_t now_ms);
@@ -66,4 +63,3 @@ private:
 };
 
 }  // namespace envhub
-

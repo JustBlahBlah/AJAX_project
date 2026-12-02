@@ -1,12 +1,12 @@
+#include <iostream>
+#include <memory>
+#include <string>
+
 #include "config.hpp"
 #include "csv_logger.hpp"
 #include "gpio_controller.hpp"
 #include "hub_service.hpp"
 #include "sensors.hpp"
-
-#include <iostream>
-#include <memory>
-#include <string>
 
 int main(int argc, char* argv[]) {
     envhub::Config cfg;
@@ -54,4 +54,3 @@ int main(int argc, char* argv[]) {
     envhub::HubService service(cfg, sensors, *gpio, csv_logger);
     return service.run();
 }
-

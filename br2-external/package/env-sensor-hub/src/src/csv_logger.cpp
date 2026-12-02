@@ -1,13 +1,14 @@
 #include "csv_logger.hpp"
 
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
 #include <cerrno>
 #include <cstring>
 #include <ctime>
-#include <fcntl.h>
 #include <iomanip>
 #include <sstream>
-#include <sys/stat.h>
-#include <unistd.h>
 
 namespace envhub {
 
@@ -105,22 +106,15 @@ std::string CsvLogger::format_opt(const std::optional<double>& val, int precisio
     return oss.str();
 }
 
-bool CsvLogger::append(const std::string& trigger,
-                       const SensorReading& reading,
-                       const std::string& status_name,
-                       double uptime_sec,
-                       std::string& error_msg) {
+bool CsvLogger::append(const std::string& trigger, const SensorReading& reading,
+                       const std::string& status_name, double uptime_sec, std::string& error_msg) {
     std::ostringstream row;
-    row << format_utc_timestamp() << ','
-        << std::fixed << std::setprecision(1) << uptime_sec << ','
-        << trigger << ','
-        << format_opt(reading.bme280_temp_c, 2) << ','
+    row << format_utc_timestamp() << ',' << std::fixed << std::setprecision(1) << uptime_sec << ','
+        << trigger << ',' << format_opt(reading.bme280_temp_c, 2) << ','
         << format_opt(reading.bme280_humidity_pct, 2) << ','
         << format_opt(reading.bme280_pressure_hpa, 2) << ','
-        << format_opt(reading.ds18b20_temp_c, 2) << ','
-        << format_opt(reading.bh1750_lux, 2) << ','
-        << status_name << ','
-        << reading.errors << '\n';
+        << format_opt(reading.ds18b20_temp_c, 2) << ',' << format_opt(reading.bh1750_lux, 2) << ','
+        << status_name << ',' << reading.errors << '\n';
 
     int fd = open(csv_path_.c_str(), O_WRONLY | O_CREAT | O_APPEND, 0644);
     if (fd < 0) {
@@ -133,4 +127,3 @@ bool CsvLogger::append(const std::string& trigger,
 }
 
 }  // namespace envhub
-

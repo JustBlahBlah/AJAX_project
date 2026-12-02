@@ -1,5 +1,9 @@
 #include "hub_service.hpp"
 
+#include <poll.h>
+#include <sys/signalfd.h>
+#include <unistd.h>
+
 #include <algorithm>
 #include <cerrno>
 #include <cmath>
@@ -9,18 +13,15 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
-#include <poll.h>
 #include <sstream>
-#include <sys/signalfd.h>
-#include <unistd.h>
 
 namespace envhub {
 
 namespace {
 
 constexpr uint64_t kHeartbeatBlinkMs = 150;
-constexpr uint64_t kPausedBlinkHalfPeriodMs = 500;    // 1 Hz
-constexpr uint64_t kErrorBlinkHalfPeriodMs = 125;     // 4 Hz
+constexpr uint64_t kPausedBlinkHalfPeriodMs = 500;  // 1 Hz
+constexpr uint64_t kErrorBlinkHalfPeriodMs = 125;   // 4 Hz
 
 std::string fmt_opt(const std::optional<double>& v) {
     if (!v.has_value()) {
@@ -101,9 +102,7 @@ LedState compute_leds(HubState state, uint64_t now_ms, uint64_t heartbeat_until_
     return LedState{false, false, true};
 }
 
-HubService::HubService(Config cfg,
-                       ISensorReader& sensors,
-                       IGpioController& gpio,
+HubService::HubService(Config cfg, ISensorReader& sensors, IGpioController& gpio,
                        CsvLogger& csv_logger)
     : cfg_(std::move(cfg)),
       sensors_(sensors),
@@ -265,7 +264,7 @@ int HubService::run() {
 
         int timeout_ms = compute_poll_timeout_ms(now_ms, next_sample_ms);
 
-        struct pollfd fds[2] {};
+        struct pollfd fds[2]{};
         nfds_t nfds = 0;
 
         fds[nfds].fd = sig_fd;
@@ -323,4 +322,3 @@ int HubService::run() {
 }
 
 }  // namespace envhub
-

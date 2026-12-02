@@ -1,12 +1,13 @@
 #include "gpio_controller.hpp"
 
-#include "board_pins.hpp"
+#include <dirent.h>
 
 #include <algorithm>
 #include <cerrno>
 #include <cstring>
 #include <ctime>
-#include <dirent.h>
+
+#include "board_pins.hpp"
 
 #ifndef ENVHUB_NO_LIBGPIOD
 #include <gpiod.h>
@@ -26,10 +27,8 @@ uint64_t monotonic_ns() {
     return static_cast<uint64_t>(ts.tv_sec) * 1000000000ULL + static_cast<uint64_t>(ts.tv_nsec);
 }
 
-gpiod_line_request* request_buttons_with_opts(gpiod_chip* chip,
-                                              const unsigned offsets[2],
-                                              uint32_t debounce_ms,
-                                              bool enable_kernel_debounce,
+gpiod_line_request* request_buttons_with_opts(gpiod_chip* chip, const unsigned offsets[2],
+                                              uint32_t debounce_ms, bool enable_kernel_debounce,
                                               bool enable_pull_up) {
     gpiod_line_settings* settings = gpiod_line_settings_new();
     if (!settings) return nullptr;
@@ -83,16 +82,13 @@ std::vector<std::string> list_gpiochip_devices() {
 LibgpiodController::LibgpiodController(std::string chip_path, uint32_t debounce_ms)
     : chip_path_(std::move(chip_path)), debounce_ms_(debounce_ms) {}
 
-LibgpiodController::~LibgpiodController() {
-    shutdown();
-}
+LibgpiodController::~LibgpiodController() { shutdown(); }
 
 gpiod_chip* LibgpiodController::open_matching_chip(std::string& error_msg) const {
     gpiod_chip* primary = gpiod_chip_open(chip_path_.c_str());
     int primary_errno = errno;
 
-    if (primary &&
-        gpiod_chip_get_line_offset_from_name(primary, hw::kLineNameLedGreen) >= 0) {
+    if (primary && gpiod_chip_get_line_offset_from_name(primary, hw::kLineNameLedGreen) >= 0) {
         return primary;
     }
 
@@ -118,8 +114,7 @@ gpiod_chip* LibgpiodController::open_matching_chip(std::string& error_msg) const
     return nullptr;
 }
 
-unsigned LibgpiodController::resolve_offset(const char* line_name,
-                                            unsigned fallback_offset) const {
+unsigned LibgpiodController::resolve_offset(const char* line_name, unsigned fallback_offset) const {
     if (chip_ && line_name) {
         int off = gpiod_chip_get_line_offset_from_name(chip_, line_name);
         if (off >= 0) {
@@ -328,4 +323,3 @@ void MockGpioController::shutdown() {
 }
 
 }  // namespace envhub
-

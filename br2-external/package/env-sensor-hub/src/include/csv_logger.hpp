@@ -11,11 +11,8 @@ public:
     explicit CsvLogger(std::string csv_path);
 
     bool init(std::string& error_msg);
-    bool append(const std::string& trigger,
-                const SensorReading& reading,
-                const std::string& status_name,
-                double uptime_sec,
-                std::string& error_msg);
+    bool append(const std::string& trigger, const SensorReading& reading,
+                const std::string& status_name, double uptime_sec, std::string& error_msg);
 
     static std::string format_utc_timestamp();
 
@@ -27,4 +24,3 @@ private:
 };
 
 }  // namespace envhub
-

@@ -40,4 +40,3 @@ void print_usage(const char* prog_name);
 void print_version();
 
 }  // namespace envhub
-

@@ -1,0 +1,15 @@
+# clang-format - shared C++ style for Environmental Sensor Hub.
+# Base: Google + 4-space indent + 100-column limit + `int* p` pointers.
+# Apply: clang-format -i <files>  (or via your editor / CI). Needs clang-format 14+.
+---
+Language: Cpp
+BasedOnStyle: Google
+Standard: c++17
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+AccessModifierOffset: -4
+ColumnLimit: 100
+PointerAlignment: Left
+DerivePointerAlignment: false
+

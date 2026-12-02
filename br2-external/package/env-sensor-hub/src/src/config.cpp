@@ -66,20 +66,21 @@ void print_usage(const char* prog_name) {
 }
 
 void print_version() {
-    std::cout
-        << "env-sensor-hub " << kAppVersion << " (Raspberry Pi 5 / RP1)\n"
-        << "  VCC 3.3V header pin: Pin " << hw::kVccHeaderPin << "\n"
-        << "  I2C1 (/dev/i2c-1):   SDA=GPIO" << hw::kRp1GpioI2c1Sda
-        << " SCL=GPIO" << hw::kRp1GpioI2c1Scl
-        << " BME280=0x" << std::hex << static_cast<unsigned>(hw::kI2cAddrBme280)
-        << " BH1750=0x" << static_cast<unsigned>(hw::kI2cAddrBh1750) << std::dec << "\n"
-        << "  1-Wire (DS18B20):    DQ=GPIO" << hw::kRp1GpioW1Dq << "\n"
-        << "  GPIO chip:           " << hw::kDefaultGpioChip << " (pinctrl-rp1)\n"
-        << "  LEDs:                " << hw::kLineNameLedGreen << "=GPIO" << hw::kRp1GpioLedGreen
-        << " " << hw::kLineNameLedYellow << "=GPIO" << hw::kRp1GpioLedYellow
-        << " " << hw::kLineNameLedRed << "=GPIO" << hw::kRp1GpioLedRed << "\n"
-        << "  Buttons:             " << hw::kLineNameBtnPause << "=GPIO" << hw::kRp1GpioBtnPause
-        << " " << hw::kLineNameBtnSample << "=GPIO" << hw::kRp1GpioBtnSample << "\n";
+    std::cout << "env-sensor-hub " << kAppVersion << " (Raspberry Pi 5 / RP1)\n"
+              << "  VCC 3.3V header pin: Pin " << hw::kVccHeaderPin << "\n"
+              << "  I2C1 (/dev/i2c-1):   SDA=GPIO" << hw::kRp1GpioI2c1Sda << " SCL=GPIO"
+              << hw::kRp1GpioI2c1Scl << " BME280=0x" << std::hex
+              << static_cast<unsigned>(hw::kI2cAddrBme280) << " BH1750=0x"
+              << static_cast<unsigned>(hw::kI2cAddrBh1750) << std::dec << "\n"
+              << "  1-Wire (DS18B20):    DQ=GPIO" << hw::kRp1GpioW1Dq << "\n"
+              << "  GPIO chip:           " << hw::kDefaultGpioChip << " (pinctrl-rp1)\n"
+              << "  LEDs:                " << hw::kLineNameLedGreen << "=GPIO"
+              << hw::kRp1GpioLedGreen << " " << hw::kLineNameLedYellow << "=GPIO"
+              << hw::kRp1GpioLedYellow << " " << hw::kLineNameLedRed << "=GPIO"
+              << hw::kRp1GpioLedRed << "\n"
+              << "  Buttons:             " << hw::kLineNameBtnPause << "=GPIO"
+              << hw::kRp1GpioBtnPause << " " << hw::kLineNameBtnSample << "=GPIO"
+              << hw::kRp1GpioBtnSample << "\n";
 }
 
 bool parse_args(int argc, char* argv[], Config& cfg, std::string& error_msg) {
@@ -179,4 +180,3 @@ bool parse_args(int argc, char* argv[], Config& cfg, std::string& error_msg) {
 }
 
 }  // namespace envhub
-

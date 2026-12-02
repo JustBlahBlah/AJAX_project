@@ -1,11 +1,12 @@
 #include "sensors.hpp"
 
+#include <dirent.h>
+
 #include <algorithm>
 #include <cctype>
 #include <cerrno>
 #include <cmath>
 #include <cstdlib>
-#include <dirent.h>
 #include <fstream>
 #include <sstream>
 #include <vector>
@@ -51,8 +52,7 @@ std::vector<std::string> list_entries(const std::string& dir_path) {
 
 }  // namespace
 
-SysfsSensorReader::SysfsSensorReader(std::string sysfs_root)
-    : sysfs_root_(std::move(sysfs_root)) {}
+SysfsSensorReader::SysfsSensorReader(std::string sysfs_root) : sysfs_root_(std::move(sysfs_root)) {}
 
 bool SysfsSensorReader::read_text_file(const std::string& path, std::string& content) {
     std::ifstream ifs(path);
@@ -278,4 +278,3 @@ SensorReading SysfsSensorReader::read_all() {
 }
 
 }  // namespace envhub
-

@@ -24,8 +24,8 @@ struct LedState {
 };
 
 enum class ButtonEvent {
-    PauseToggle,   // BT1 (GPIO5)
-    ForceSample,   // BT2 (GPIO27)
+    PauseToggle,  // BT1 (GPIO5)
+    ForceSample,  // BT2 (GPIO27)
 };
 
 class IGpioController {
@@ -109,4 +109,3 @@ private:
 };
 
 }  // namespace envhub
-

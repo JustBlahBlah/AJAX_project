@@ -1,9 +1,5 @@
-#include "board_pins.hpp"
-#include "config.hpp"
-#include "csv_logger.hpp"
-#include "gpio_controller.hpp"
-#include "hub_service.hpp"
-#include "sensors.hpp"
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include <cassert>
 #include <cmath>
@@ -13,9 +9,14 @@
 #include <iostream>
 #include <sstream>
 #include <string>
-#include <sys/stat.h>
-#include <unistd.h>
 #include <vector>
+
+#include "board_pins.hpp"
+#include "config.hpp"
+#include "csv_logger.hpp"
+#include "gpio_controller.hpp"
+#include "hub_service.hpp"
+#include "sensors.hpp"
 
 namespace {
 
@@ -91,17 +92,28 @@ void test_config_defaults_and_overrides() {
 
     envhub::Config custom;
     assert(parse_vec({"env-sensor-hub",
-                      "--csv-path", "/tmp/out.csv",
-                      "--log-file", "/tmp/hub.log",
-                      "--gpio-chip", "/dev/gpiochip4",
-                      "--sysfs-root", "/tmp/fake-sys",
-                      "--interval-ms", "2000",
-                      "--debounce-ms", "80",
-                      "--temp-warn-low", "16.5",
-                      "--temp-warn-high", "27.5",
-                      "--temp-crit-high", "36.0",
-                      "--temp-diff-crit", "4.5",
-                      "--lux-warn-low", "25.0",
+                      "--csv-path",
+                      "/tmp/out.csv",
+                      "--log-file",
+                      "/tmp/hub.log",
+                      "--gpio-chip",
+                      "/dev/gpiochip4",
+                      "--sysfs-root",
+                      "/tmp/fake-sys",
+                      "--interval-ms",
+                      "2000",
+                      "--debounce-ms",
+                      "80",
+                      "--temp-warn-low",
+                      "16.5",
+                      "--temp-warn-high",
+                      "27.5",
+                      "--temp-crit-high",
+                      "36.0",
+                      "--temp-diff-crit",
+                      "4.5",
+                      "--lux-warn-low",
+                      "25.0",
                       "--oneshot",
                       "--mock-gpio",
                       "-v"},
@@ -129,8 +141,10 @@ void test_config_validation_errors() {
     assert(!parse_vec({"env-sensor-hub", "--csv-path", ""}, cfg, err));
     assert(!parse_vec({"env-sensor-hub", "--lux-warn-low", "-1"}, cfg, err));
     assert(!parse_vec({"env-sensor-hub", "--temp-diff-crit", "0"}, cfg, err));
-    assert(!parse_vec({"env-sensor-hub", "--temp-warn-low", "30", "--temp-warn-high", "25"}, cfg, err));
-    assert(!parse_vec({"env-sensor-hub", "--temp-warn-high", "40", "--temp-crit-high", "35"}, cfg, err));
+    assert(!parse_vec({"env-sensor-hub", "--temp-warn-low", "30", "--temp-warn-high", "25"}, cfg,
+                      err));
+    assert(!parse_vec({"env-sensor-hub", "--temp-warn-high", "40", "--temp-crit-high", "35"}, cfg,
+                      err));
     assert(!parse_vec({"env-sensor-hub", "--temp-warn-low", "nan"}, cfg, err));
     std::cout << "[PASS] test_config_validation_errors\n";
 }
@@ -152,7 +166,8 @@ void test_sysfs_sensor_reader_scaling_and_recovery() {
 
     write_file_str(root + "/bus/iio/devices/iio:device0/name", "bme280\n");
     write_file_str(root + "/bus/iio/devices/iio:device0/in_temp_input", "22510.000000000\n");
-    write_file_str(root + "/bus/iio/devices/iio:device0/in_humidityrelative_input", "31729.492187500\n");
+    write_file_str(root + "/bus/iio/devices/iio:device0/in_humidityrelative_input",
+                   "31729.492187500\n");
     write_file_str(root + "/bus/iio/devices/iio:device0/in_pressure_input", "102.038152343\n");
 
     write_file_str(root + "/bus/iio/devices/iio:device1/name", "bh1750\n");
@@ -166,7 +181,8 @@ void test_sysfs_sensor_reader_scaling_and_recovery() {
     assert(!r.has_error());
     assert(r.bme280_temp_c.has_value() && std::fabs(*r.bme280_temp_c - 22.51) < 1e-3);
     assert(r.bme280_humidity_pct.has_value() && std::fabs(*r.bme280_humidity_pct - 31.7295) < 1e-3);
-    assert(r.bme280_pressure_hpa.has_value() && std::fabs(*r.bme280_pressure_hpa - 1020.3815) < 1e-3);
+    assert(r.bme280_pressure_hpa.has_value() &&
+           std::fabs(*r.bme280_pressure_hpa - 1020.3815) < 1e-3);
     assert(r.bh1750_lux.has_value() && std::fabs(*r.bh1750_lux - 159.999936) < 1e-3);
     assert(r.ds18b20_temp_c.has_value() && std::fabs(*r.ds18b20_temp_c - 21.812) < 1e-3);
 
@@ -220,7 +236,8 @@ void test_csv_logger_header_and_append() {
     assert(lines[0] ==
            "timestamp_utc,uptime_s,trigger,bme280_temp_c,bme280_hum_pct,"
            "bme280_press_hpa,ds18b20_temp_c,bh1750_lux,status,errors");
-    assert(lines[1].find(",12.3,TIMER,22.51,31.73,1020.38,21.81,160.00,NORMAL,") != std::string::npos);
+    assert(lines[1].find(",12.3,TIMER,22.51,31.73,1020.38,21.81,160.00,NORMAL,") !=
+           std::string::npos);
     assert(lines[2].find(",25.0,BUTTON,23.00,,,,,ERROR,DS18B20_MISSING;BH1750_READ_ERR") !=
            std::string::npos);
 
@@ -269,18 +286,26 @@ void test_fsm_state_evaluation_and_leds() {
 
     // LED patterns
     // Normal: heartbeat OFF during dip [1000..1150), solid green ON at 1150+
-    assert((envhub::compute_leds(envhub::HubState::Normal, 1050, 1150) == envhub::LedState{false, false, false}));
-    assert((envhub::compute_leds(envhub::HubState::Normal, 1150, 1150) == envhub::LedState{true, false, false}));
+    assert((envhub::compute_leds(envhub::HubState::Normal, 1050, 1150) ==
+            envhub::LedState{false, false, false}));
+    assert((envhub::compute_leds(envhub::HubState::Normal, 1150, 1150) ==
+            envhub::LedState{true, false, false}));
     // Warning: solid yellow
-    assert((envhub::compute_leds(envhub::HubState::Warning, 0, 0) == envhub::LedState{false, true, false}));
+    assert((envhub::compute_leds(envhub::HubState::Warning, 0, 0) ==
+            envhub::LedState{false, true, false}));
     // Paused: yellow 1 Hz (500ms ON, 500ms OFF)
-    assert((envhub::compute_leds(envhub::HubState::Paused, 100, 0) == envhub::LedState{false, true, false}));
-    assert((envhub::compute_leds(envhub::HubState::Paused, 600, 0) == envhub::LedState{false, false, false}));
+    assert((envhub::compute_leds(envhub::HubState::Paused, 100, 0) ==
+            envhub::LedState{false, true, false}));
+    assert((envhub::compute_leds(envhub::HubState::Paused, 600, 0) ==
+            envhub::LedState{false, false, false}));
     // Critical: solid red
-    assert((envhub::compute_leds(envhub::HubState::Critical, 0, 0) == envhub::LedState{false, false, true}));
+    assert((envhub::compute_leds(envhub::HubState::Critical, 0, 0) ==
+            envhub::LedState{false, false, true}));
     // SensorError: red 4 Hz (125ms ON, 125ms OFF)
-    assert((envhub::compute_leds(envhub::HubState::SensorError, 50, 0) == envhub::LedState{false, false, true}));
-    assert((envhub::compute_leds(envhub::HubState::SensorError, 150, 0) == envhub::LedState{false, false, false}));
+    assert((envhub::compute_leds(envhub::HubState::SensorError, 50, 0) ==
+            envhub::LedState{false, false, true}));
+    assert((envhub::compute_leds(envhub::HubState::SensorError, 150, 0) ==
+            envhub::LedState{false, false, false}));
 
     std::cout << "[PASS] test_fsm_state_evaluation_and_leds\n";
 }
@@ -376,4 +401,3 @@ int main() {
     std::cout << "All unit tests PASSED.\n";
     return 0;
 }
-

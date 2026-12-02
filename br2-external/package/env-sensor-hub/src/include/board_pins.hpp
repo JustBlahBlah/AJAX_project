@@ -26,29 +26,29 @@ namespace envhub::hw {
 inline constexpr unsigned kVccHeaderPin = 17;
 
 // Default Linux GPIO character device on Raspberry Pi 5
-inline constexpr const char *kDefaultGpioChip = "/dev/gpiochip0";
+inline constexpr const char* kDefaultGpioChip = "/dev/gpiochip0";
 
 // Device Tree gpio-line-names
-inline constexpr const char *kLineNameLedGreen = "G_LED";
-inline constexpr const char *kLineNameLedYellow = "Y_LED";
-inline constexpr const char *kLineNameLedRed = "R_LED";
-inline constexpr const char *kLineNameBtnPause = "BT1";
-inline constexpr const char *kLineNameBtnSample = "BT2";
+inline constexpr const char* kLineNameLedGreen = "G_LED";
+inline constexpr const char* kLineNameLedYellow = "Y_LED";
+inline constexpr const char* kLineNameLedRed = "R_LED";
+inline constexpr const char* kLineNameBtnPause = "BT1";
+inline constexpr const char* kLineNameBtnSample = "BT2";
 
 // Fallback RP1 GPIO offsets if DT line names are not populated
-inline constexpr unsigned kRp1GpioLedGreen = 13;  // Physical Pin 33
-inline constexpr unsigned kRp1GpioLedYellow = 19; // Physical Pin 35
-inline constexpr unsigned kRp1GpioLedRed = 26;    // Physical Pin 37
-inline constexpr unsigned kRp1GpioBtnPause = 5;   // Physical Pin 29
-inline constexpr unsigned kRp1GpioBtnSample = 27; // Physical Pin 13
+inline constexpr unsigned kRp1GpioLedGreen = 13;   // Physical Pin 33
+inline constexpr unsigned kRp1GpioLedYellow = 19;  // Physical Pin 35
+inline constexpr unsigned kRp1GpioLedRed = 26;     // Physical Pin 37
+inline constexpr unsigned kRp1GpioBtnPause = 5;    // Physical Pin 29
+inline constexpr unsigned kRp1GpioBtnSample = 27;  // Physical Pin 13
 
 // Kernel-owned bus pins
-inline constexpr unsigned kRp1GpioI2c1Sda = 2; // Physical Pin 3
-inline constexpr unsigned kRp1GpioI2c1Scl = 3; // Physical Pin 5
-inline constexpr unsigned kRp1GpioW1Dq = 4;    // Physical Pin 7
+inline constexpr unsigned kRp1GpioI2c1Sda = 2;  // Physical Pin 3
+inline constexpr unsigned kRp1GpioI2c1Scl = 3;  // Physical Pin 5
+inline constexpr unsigned kRp1GpioW1Dq = 4;     // Physical Pin 7
 
 // I2C 7-bit slave addresses on /dev/i2c-1
 inline constexpr uint8_t kI2cAddrBme280 = 0x76;
-inline constexpr uint8_t kI2cAddrBh1750 = 0x23; // ADDR pin tied to GND
+inline constexpr uint8_t kI2cAddrBh1750 = 0x23;  // ADDR pin tied to GND
 
-} // namespace envhub::hw
+}  // namespace envhub::hw
